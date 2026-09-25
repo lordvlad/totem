@@ -327,13 +327,7 @@ async function readTags(
       }
       // Only rebuild the buffer if we added new chunks
       if (buf.byteLength < totalLength) {
-        const result = new Uint8Array(totalLength);
-        let offset = 0;
-        for (const chunk of chunks) {
-          result.set(chunk, offset);
-          offset += chunk.length;
-        }
-        buf = result.buffer;
+        buf = concatBuffers(...chunks).buffer;
       }
       return buf;
     };

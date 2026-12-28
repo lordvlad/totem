@@ -13,5 +13,5 @@ export function proxiedUrl(targetUrl: string, hostname?: string): string {
   if (isLocalHost(hostname)) {
     return `/cors-proxy?url=${encodeURIComponent(targetUrl)}`;
   }
-  return `https://proxy.corsfix.com/?${encodeURIComponent(targetUrl)}`;
+  return `https://proxy.corsfix.com/?${targetUrl}`;
 }

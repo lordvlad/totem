@@ -19,7 +19,7 @@ describe("corsProxy", () => {
       `/cors-proxy?url=${encodeURIComponent(target)}`,
     );
     expect(proxiedUrl(target, "lordvlad.github.io")).toBe(
-      `https://proxy.corsfix.com/?${encodeURIComponent(target)}`,
+      `https://proxy.corsfix.com/?${target}`,
     );
   });
 });

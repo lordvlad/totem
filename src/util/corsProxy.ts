@@ -4,14 +4,18 @@ export function isLocalHost(hostname?: string): boolean {
   return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 }
 
+const DEPLOYED_CORS_PROXY =
+  "https://odd-tooth-c1ce.waldemar-reusch.workers.dev?url=";
+
 /**
  * Resolves a CORS-proxied URL for fetching Ravensburger GME files:
  * - Locally (`localhost` / `127.0.0.1`): uses the local Bun CORS proxy (`/cors-proxy?url=...`)
- * - Deployed (GitHub Pages): uses Corsfix (`https://proxy.corsfix.com/?<url>`)
+ * - Deployed (GitHub Pages): uses the Cloudflare Worker CORS proxy
  */
 export function proxiedUrl(targetUrl: string, hostname?: string): string {
+  const encoded = encodeURIComponent(targetUrl);
   if (isLocalHost(hostname)) {
-    return `/cors-proxy?url=${encodeURIComponent(targetUrl)}`;
+    return `/cors-proxy?url=${encoded}`;
   }
-  return `https://proxy.corsfix.com/?${targetUrl}`;
+  return `${DEPLOYED_CORS_PROXY}${encoded}`;
 }

@@ -8,7 +8,7 @@ import {
 import { isLocalHost, proxiedUrl } from "./corsProxy";
 
 describe("corsProxy", () => {
-  it("uses local /cors-proxy on localhost and corsfix on deployed hosts", () => {
+  it("uses local /cors-proxy on localhost and Cloudflare Worker proxy on deployed hosts", () => {
     const target =
       "https://ravensburger.cloud/rvwebsite/rvDE/db/applications/Test.gme";
     expect(isLocalHost("localhost")).toBe(true);
@@ -19,7 +19,7 @@ describe("corsProxy", () => {
       `/cors-proxy?url=${encodeURIComponent(target)}`,
     );
     expect(proxiedUrl(target, "lordvlad.github.io")).toBe(
-      `https://proxy.corsfix.com/?${target}`,
+      `https://odd-tooth-c1ce.waldemar-reusch.workers.dev?url=${encodeURIComponent(target)}`,
     );
   });
 });

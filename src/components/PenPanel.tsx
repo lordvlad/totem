@@ -201,7 +201,7 @@ export function PenPanel() {
 
             <Group gap="md" wrap="wrap" data-testid="pen-disk-usage">
               <Badge size="sm" variant="outline">
-                {pen.gmeFiles.length} GME ({formatBytes(pen.usage.gmeBytes)})
+                {pen.gmeFiles.length} GME
               </Badge>
               <Text size="xs" c="dimmed">
                 {i18n`Used space`}: {formatBytes(pen.usage.totalUsedBytes)}

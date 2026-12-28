@@ -1,6 +1,5 @@
 import { Flex, Button, Box } from "@mantine/core";
 import AlertTriangle from "../icons/AlertTriangle";
-import Github from "../icons/Github";
 import Heart from "../icons/Heart";
 import { useI18n } from "../../hooks/useI18n/useI18n";
 import { iconStyle } from "../../util/constants";
@@ -12,15 +11,6 @@ export function AppFooter() {
 
   return (
     <Flex>
-      <Button
-        component="a"
-        variant="subtle"
-        target="_blank"
-        href="http://github.com/lordvlad/totem"
-        leftSection={<Github {...iconStyle} />}
-      >
-        {i18n`Check it out on Github`}
-      </Button>
       <Button
         component="a"
         variant="subtle"

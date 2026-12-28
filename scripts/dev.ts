@@ -1,4 +1,5 @@
 import index from "../index.html";
+import { handleCorsProxy } from "./corsProxy";
 
 const workers: Record<string, string> = {
   "decoder.worker.js": "./src/util/mp3/decoder.worker.ts",
@@ -18,6 +19,9 @@ const server = Bun.serve({
   },
   async fetch(req) {
     const pathname = new URL(req.url).pathname;
+    if (pathname === "/cors-proxy") {
+      return await handleCorsProxy(req);
+    }
     const workerName = pathname.split("/").pop() ?? "";
     const entrypoint = workers[workerName];
     if (entrypoint !== undefined) {

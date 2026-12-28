@@ -301,7 +301,6 @@ export function DownloadPanel() {
         {pen.status === "connected" ? (
           <>
             <Button
-              pr={8}
               disabled={tracks.length === 0}
               onClick={onPushToPenClick}
               loading={isBundling || pen.isBusy}
@@ -310,7 +309,6 @@ export function DownloadPanel() {
               {i18n`Push to tiptoi`}
             </Button>
             <Button
-              pr={8}
               variant="light"
               disabled={tracks.length === 0}
               onClick={onBundleClick}
@@ -322,7 +320,6 @@ export function DownloadPanel() {
           </>
         ) : (
           <Button
-            pr={8}
             disabled={tracks.length === 0}
             onClick={onBundleClick}
             loading={isBundling}
@@ -332,7 +329,6 @@ export function DownloadPanel() {
           </Button>
         )}
         <Button
-          pr={8}
           disabled={isBundling || tracks.length === 0}
           onClick={onPrintClick}
           leftSection={<Printer {...iconStyle} />}
@@ -340,7 +336,6 @@ export function DownloadPanel() {
           {i18n`Print`}
         </Button>
         <Button
-          pr={8}
           disabled={isBundling || tracks.length === 0 || isExportingJpeg}
           onClick={onJpegExportClick}
           loading={isExportingJpeg}
@@ -352,7 +347,6 @@ export function DownloadPanel() {
 
       <Group gap={4} mt="xs">
         <Button
-          pr={8}
           onClick={onTestGmeClick}
           loading={isBundling}
           variant="light"
@@ -361,7 +355,6 @@ export function DownloadPanel() {
           {i18n`Download Test GME`}
         </Button>
         <Button
-          pr={8}
           disabled={isBundling}
           onClick={onTestPrintClick}
           variant="light"

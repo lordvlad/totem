@@ -61,7 +61,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "build": "bun run scripts/build.ts",
-    "preview": "bun run scripts/preview.ts"
+    "preview": "bun run scripts/preview.ts",
+    "catalog:update": "bun run scripts/fetch-catalog.ts"
   },
   "type": "module"
 }

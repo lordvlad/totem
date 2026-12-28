@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Anchor,
   Badge,
   Button,
   Group,
@@ -13,8 +14,10 @@ import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useCallback } from "react";
 import { useI18n } from "../hooks/useI18n";
+import { openCatalogItem } from "../hooks/useNavigation";
 import { useOptions } from "../hooks/useOptions";
 import { useTiptoiPen } from "../hooks/useTiptoiPen";
+import { findCatalogItemForPenFile } from "../util/catalog";
 import { iconStyle } from "../util/constants";
 import {
   findProductIdCollision,
@@ -234,24 +237,47 @@ export function PenStatusCard() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {pen.gmeFiles.map((file) => (
-                  <Table.Tr key={file.fileName}>
-                    <Table.Td>{file.fileName}</Table.Td>
-                    <Table.Td>{file.productId ?? "—"}</Table.Td>
-                    <Table.Td>{formatSize(file.size)}</Table.Td>
-                    <Table.Td>
-                      <ActionIcon
-                        size="xs"
-                        color="red"
-                        variant="subtle"
-                        aria-label={`${i18n`Delete`} ${file.fileName}`}
-                        onClick={() => void onDelete(file.fileName)}
-                      >
-                        <Trash {...iconStyle} />
-                      </ActionIcon>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
+                {pen.gmeFiles.map((file) => {
+                  const catalogMatch = findCatalogItemForPenFile(file.fileName);
+                  return (
+                    <Table.Tr key={file.fileName}>
+                      <Table.Td>
+                        {catalogMatch ? (
+                          <Stack gap={0}>
+                            <Anchor
+                              component="button"
+                              type="button"
+                              size="xs"
+                              fw={500}
+                              ta="left"
+                              onClick={() => openCatalogItem(catalogMatch)}
+                            >
+                              {catalogMatch.title}
+                            </Anchor>
+                            <Text size="xs" c="dimmed">
+                              {file.fileName}
+                            </Text>
+                          </Stack>
+                        ) : (
+                          file.fileName
+                        )}
+                      </Table.Td>
+                      <Table.Td>{file.productId ?? "—"}</Table.Td>
+                      <Table.Td>{formatSize(file.size)}</Table.Td>
+                      <Table.Td>
+                        <ActionIcon
+                          size="xs"
+                          color="red"
+                          variant="subtle"
+                          aria-label={`${i18n`Delete`} ${file.fileName}`}
+                          onClick={() => void onDelete(file.fileName)}
+                        >
+                          <Trash {...iconStyle} />
+                        </ActionIcon>
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
               </Table.Tbody>
             </Table>
           )}

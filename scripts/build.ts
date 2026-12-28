@@ -2,6 +2,7 @@ import { rm } from "node:fs/promises";
 
 const outdir = "dist";
 const gitHash = process.env.BUN_PUBLIC_GIT_HASH ?? "";
+const isProd = process.env.NODE_ENV === "production";
 
 await rm(outdir, { recursive: true, force: true });
 
@@ -14,6 +15,7 @@ const [appResult, workersResult] = await Promise.all([
     publicPath: "./",
     define: {
       __GIT_HASH__: JSON.stringify(gitHash),
+      __IS_PROD__: JSON.stringify(isProd),
     },
   }),
   Bun.build({

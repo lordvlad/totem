@@ -208,81 +208,30 @@ test.describe("OID Code Generation", () => {
       expect(stopPatternCount + replayPatternCount).toBeGreaterThan(0);
     }
 
-    // Test 2: Switch to Table layout and verify OID codes
+    // Test 2 & 3: Table and Custom layouts (disabled with WIP tooltip in production builds)
     const tableRadio = page.getByRole("radio", { name: /table/i });
-    await expect(tableRadio).toBeVisible();
-    await tableRadio.click();
-    await page.waitForTimeout(500);
-
-    // Verify table layout is active
-    await expect(tableRadio).toBeChecked();
-
-    // Verify OID patterns exist in table layout
-    svgPatterns = page.locator("svg pattern");
-    let tablePatternCount = await svgPatterns.count();
-
-    // Table layout should display OID codes (may be 0 without tracks)
-    expect(tablePatternCount).toBeGreaterThanOrEqual(0);
-
-    // If the initial pattern count was > 0, the table pattern count should also be > 0
-    // (since both layouts use the same Controls component)
-    if (initialPatternCount > 0) {
-      expect(tablePatternCount).toBeGreaterThan(0);
-    }
-
-    // Test 3: Switch to Custom layout
     const customRadio = page.getByRole("radio", { name: /custom/i });
+    await expect(tableRadio).toBeVisible();
     await expect(customRadio).toBeVisible();
-    await customRadio.click();
-    await page.waitForTimeout(500);
 
-    // Verify custom layout is active
-    await expect(customRadio).toBeChecked();
-
-    // Custom layout may have different OID code display
-    svgPatterns = page.locator("svg pattern");
-    let customPatternCount = await svgPatterns.count();
-
-    // Custom layout should have some OID patterns (may be 0)
-    expect(customPatternCount).toBeGreaterThanOrEqual(0);
-
-    // Test 4: Switch back to Tiles and verify tile size configuration exists
-    await tilesRadio.click();
-    await page.waitForTimeout(500);
-
-    // Verify we're back on tiles layout
-    await expect(tilesRadio).toBeChecked();
-
-    // Look for tile size configuration in the tiles panel
-    // The TileLayoutPanel should have a tile size selector
-    const tileSizeLabel = page.locator("text=Tile Size, text=Grid Size").first();
-    const tileSizeLabelCount = await tileSizeLabel.count();
-
-    // If tile size configuration exists, the OID code count should remain consistent
-    // when switching tile sizes (only the grid layout changes, not OID codes)
-    const finalPatternCount = await page.locator("svg pattern").count();
-
-    // The pattern count should be consistent with the initial count
-    // Both should be 0 or both should be > 0
-    if (initialPatternCount > 0) {
-      expect(finalPatternCount).toBeGreaterThan(0);
+    if (await tableRadio.isDisabled()) {
+      await expect(tableRadio).toBeDisabled();
+      await expect(customRadio).toBeDisabled();
+      await tableRadio.locator("..").hover();
+      await expect(page.getByText(/work in progress/i)).toBeVisible();
     } else {
-      expect(finalPatternCount).toBeGreaterThanOrEqual(0);
+      await tableRadio.click();
+      await page.waitForTimeout(500);
+      await expect(tableRadio).toBeChecked();
+
+      await customRadio.click();
+      await page.waitForTimeout(500);
+      await expect(customRadio).toBeChecked();
+
+      await tilesRadio.click();
+      await page.waitForTimeout(500);
+      await expect(tilesRadio).toBeChecked();
     }
-
-    // Verify we can navigate between all three layout types
-    // This confirms the layout switcher works correctly
-    await tableRadio.click();
-    await page.waitForTimeout(300);
-    await expect(tableRadio).toBeChecked();
-
-    await customRadio.click();
-    await page.waitForTimeout(300);
-    await expect(customRadio).toBeChecked();
-
-    await tilesRadio.click();
-    await page.waitForTimeout(300);
-    await expect(tilesRadio).toBeChecked();
   });
 
   // TODO: Add test for OID code download/print

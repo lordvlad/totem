@@ -11,3 +11,4 @@ declare module "*.ogg" {
 declare module "*.css";
 
 declare const __GIT_HASH__: string | undefined;
+declare const __IS_PROD__: boolean | undefined;

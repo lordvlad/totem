@@ -30,7 +30,7 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
-      - run: BUN_PUBLIC_GIT_HASH=${GITHUB_SHA::6} bun run build
+      - run: NODE_ENV=production BUN_PUBLIC_GIT_HASH=${GITHUB_SHA::6} bun run build
       - run: touch dist/.nojekyll
 
       - name: Cache Playwright browsers

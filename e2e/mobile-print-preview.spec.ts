@@ -104,10 +104,12 @@ test.describe("Mobile Print Preview", () => {
     const fab = page.getByRole("button", { name: /toggle print preview/i });
     await expect(fab).toBeVisible();
 
-    // Switch to table layout
+    // Switch to table layout when enabled (non-production build)
     const tableLayoutRadio = page.getByRole("radio", { name: /table/i });
-    await tableLayoutRadio.click();
-    await page.waitForTimeout(500);
+    if (!(await tableLayoutRadio.isDisabled())) {
+      await tableLayoutRadio.click();
+      await page.waitForTimeout(500);
+    }
 
     // FAB should still be visible on table layout
     await expect(fab).toBeVisible();

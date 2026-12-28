@@ -221,9 +221,7 @@ export type MediaItemFetcher = (
 const utf8enc = new TextEncoder();
 
 type WriteStringOpt =
-  | object
-  | { lengthPrefix: boolean }
-  | { nullTerminated: boolean };
+  object | { lengthPrefix: boolean } | { nullTerminated: boolean };
 
 function writeString(
   { view, uint8 }: Buf,

@@ -10,6 +10,7 @@ import {
 import { useDisclosure, useLocalStorage } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useCallback, useState } from "react";
+import helloAudioUrl from "../util/gme/__specs__/hello.ogg";
 import AlertTriangle from "../components/icons/AlertTriangle";
 import Feather from "../components/icons/Feather";
 import Printer from "../components/icons/Printer";
@@ -162,10 +163,6 @@ export function DownloadPanel() {
     try {
       const testProductId = 950;
 
-      const helloAudioUrl = new URL(
-        "../util/gme/__specs__/hello.ogg",
-        import.meta.url,
-      ).href;
       const helloResponse = await fetch(helloAudioUrl);
       const helloBlob = await helloResponse.blob();
 

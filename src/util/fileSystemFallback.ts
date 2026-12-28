@@ -83,7 +83,7 @@ export function showSavePickerFallback(options: SaveFilePickerOptions = {}): {
         },
         close() {
           // Create blob and trigger download
-          const blob = new Blob(chunks);
+          const blob = new Blob(chunks as BlobPart[]);
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;

@@ -50,7 +50,7 @@ jobs:
       - name: Install dependencies
         run: bun install
       - name: Build project
-        run: VITE_GIT_HASH=${GITHUB_SHA::6} bun run build
+        run: BUN_PUBLIC_GIT_HASH=${GITHUB_SHA::6} bun run build
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

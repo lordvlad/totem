@@ -25,7 +25,7 @@ export function TilePrintLayout() {
       {featureAlbumInfo && <AlbumInfo />}
       <Controls />
       {featureTracks && (
-        <Grid gutter={4}>
+        <Grid gap={4}>
           {tracks.map((track) => (
             <Grid.Col
               key={`${track.artist}${track.album}${track.title}`}

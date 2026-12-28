@@ -7,12 +7,13 @@ import type {
   Mp3WebWorkerResponse,
 } from "../util/mp3/decoder";
 import { Track } from "../util/mp3/track";
-import DecoderWorker from "../util/mp3/decoder.worker?worker";
 import { assert, is } from "tsafe";
 import { getAsFileSystemHandle } from "../util/fileSystemFallback";
 import { getProjectKey, getCurrentProjectUuid } from "./useCurrentProject";
 
-const worker = new DecoderWorker();
+const worker = new Worker("./decoder.worker.js", {
+  type: "module",
+});
 
 const listeners = new Map<() => unknown, Dispatch<SetStateAction<unknown>>>();
 

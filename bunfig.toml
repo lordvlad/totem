@@ -1,2 +1,8 @@
 [test]
 preload = ["./test-setup.ts"]
+
+[fmt]
+useTabs = false
+
+[lint]
+ignorePatterns = ["dist/", "playwright-report/", "test-results/"]

@@ -26,7 +26,7 @@ describe("RecordingModal playback behavior", () => {
 
     // Mock AudioContext
     mockAudioContext = {
-      createMediaElementSource: mock((audio) => {
+      createMediaElementSource: mock((audio: unknown) => {
         audioContextCreateMediaElementSourceCalls.push(audio);
         return {
           connect: mock(),
@@ -55,7 +55,7 @@ describe("RecordingModal playback behavior", () => {
 
     global.URL.createObjectURL = mock(() => "blob:mock-url");
     global.URL.revokeObjectURL = mock();
-    global.requestAnimationFrame = mock((cb) => {
+    global.requestAnimationFrame = mock((cb: FrameRequestCallback) => {
       cb(0);
       return 0;
     });

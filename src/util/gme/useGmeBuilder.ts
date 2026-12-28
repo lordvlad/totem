@@ -1,9 +1,10 @@
 import { RemoteReadableStream } from "remote-web-streams";
 import type { GmeBuildConfig, Req } from "./gme";
-import GMEBuilderWorker from "./gme.worker?worker";
 import { getCurrentProjectUuid } from "../../hooks/useCurrentProject";
 
-const worker = new GMEBuilderWorker();
+const worker = new Worker("./gme.worker.js", {
+  type: "module",
+});
 
 worker.addEventListener("error", (e) =>
   console.error(e, JSON.stringify(e), e.message),

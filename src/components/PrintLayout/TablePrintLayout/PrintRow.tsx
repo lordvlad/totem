@@ -1,4 +1,6 @@
-export function PrintRow(/* { track, dpmm }: { track: Track; dpmm: number } */) {
+export function PrintRow(
+  /* { track, dpmm }: { track: Track; dpmm: number } */
+) {
   // const { colorScheme } = useMantineColorScheme()
   // const fill = colorScheme === 'dark' ? 'white' : 'black'
   // const { oidCodePixelSize, oidCodeResolution } = useSnapshot(optionsPorxy) as TileOptions

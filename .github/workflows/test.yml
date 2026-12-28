@@ -27,7 +27,9 @@ jobs:
       - name: Install dependencies
         run: bun install
       - name: Lint project
-        run: bun lint:fix && git diff
+        run: bun run lint
+      - name: Typecheck project
+        run: bun run typecheck
       - name: Test project (unit tests)
         run: bun run test
       - name: Build project

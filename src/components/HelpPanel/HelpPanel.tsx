@@ -1,16 +1,11 @@
 import { Center, Container, Drawer, Loader } from "@mantine/core";
 import { Suspense } from "react";
 import Markdown from "react-markdown";
-// @ts-expect-error - vite-plugin-markdown provides markdown as named export
-import { markdown as Readme_de_DE } from "../../../README.de_DE.md";
-// @ts-expect-error - vite-plugin-markdown provides markdown as named export
-import { markdown as Readme_en_EN } from "../../../README.md";
-// @ts-expect-error - vite-plugin-markdown provides markdown as named export
-import { markdown as Readme_es_ES } from "../../../README.es_ES.md";
-// @ts-expect-error - vite-plugin-markdown provides markdown as named export
-import { markdown as Readme_fr_FR } from "../../../README.fr_FR.md";
-// @ts-expect-error - vite-plugin-markdown provides markdown as named export
-import { markdown as Readme_it_IT } from "../../../README.it_IT.md";
+import Readme_de_DE from "../../../README.de_DE.md" with { type: "text" };
+import Readme_en_EN from "../../../README.md" with { type: "text" };
+import Readme_es_ES from "../../../README.es_ES.md" with { type: "text" };
+import Readme_fr_FR from "../../../README.fr_FR.md" with { type: "text" };
+import Readme_it_IT from "../../../README.it_IT.md" with { type: "text" };
 import { useLocale } from "../../hooks/useI18n";
 import { useHelpPanel } from "./useHelpPanel";
 

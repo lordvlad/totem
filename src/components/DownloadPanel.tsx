@@ -10,7 +10,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure, useLocalStorage } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import helloAudioUrl from "../util/gme/__specs__/hello.ogg";
 import AlertTriangle from "../components/icons/AlertTriangle";
 import Feather from "../components/icons/Feather";
@@ -178,16 +178,53 @@ export function DownloadPanel() {
     setTimeout(() => window.print(), 1);
   }, [closePrintHint]);
 
+  const testPrintCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      testPrintCleanupRef.current?.();
+    };
+  }, []);
+
   const onTestPrintClick = useCallback(() => {
+    testPrintCleanupRef.current?.();
+
     activateTestPrintMode();
     document.body.classList.add("test-print-mode");
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        deactivateTestPrintMode();
-        document.body.classList.remove("test-print-mode");
-      }, 100);
-    }, 1);
+
+    const mediaQuery =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("print")
+        : null;
+    let cleaned = false;
+
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      window.removeEventListener("afterprint", cleanup);
+      mediaQuery?.removeEventListener?.("change", onMediaChange);
+      if (testPrintCleanupRef.current === cleanup) {
+        testPrintCleanupRef.current = null;
+      }
+      deactivateTestPrintMode();
+      document.body.classList.remove("test-print-mode");
+    };
+
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) {
+        cleanup();
+      }
+    };
+
+    testPrintCleanupRef.current = cleanup;
+    window.addEventListener("afterprint", cleanup, { once: true });
+    mediaQuery?.addEventListener?.("change", onMediaChange);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+      });
+    });
   }, []);
 
   const onTestGmeClick = useCallback(async () => {

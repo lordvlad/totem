@@ -189,4 +189,48 @@ test.describe("Mobile Print Preview", () => {
     await page.waitForTimeout(500);
     await expect(fab).not.toBeVisible();
   });
+
+  test("Print Test Page stays mounted during non-blocking mobile window.print() until afterprint", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      window.print = () => {
+        (window as unknown as Record<string, boolean>).__printCalled = true;
+      };
+    });
+
+    await page.goto("/");
+    await page.getByRole("tab", { name: /downloads/i }).click();
+    await page.getByRole("button", { name: /print test page/i }).click();
+
+    // Wait longer than the old 100ms timeout to verify non-blocking mobile print stays intact
+    await page.waitForTimeout(250);
+    await page.emulateMedia({ media: "print" });
+
+    const duringPrint = await page.evaluate(() => ({
+      printCalled: Boolean(
+        (window as unknown as Record<string, boolean>).__printCalled,
+      ),
+      hasTestPrintClass: document.body.classList.contains("test-print-mode"),
+      text: document.body.innerText,
+    }));
+
+    expect(duringPrint.printCalled).toBe(true);
+    expect(duringPrint.hasTestPrintClass).toBe(true);
+    expect(duringPrint.text).toContain("OID Pixel Size Test Page");
+    expect(duringPrint.text).not.toContain("TODO");
+
+    // Dispatch afterprint and verify cleanup
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await page.waitForTimeout(50);
+
+    const afterPrint = await page.evaluate(() => ({
+      hasTestPrintClass: document.body.classList.contains("test-print-mode"),
+      hasTestPrintNode: Boolean(document.querySelector(".test-print-only")),
+    }));
+
+    expect(afterPrint.hasTestPrintClass).toBe(false);
+    expect(afterPrint.hasTestPrintNode).toBe(false);
+  });
 });

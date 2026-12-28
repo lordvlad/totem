@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("tiptoi Pen Direct Push", () => {
-  test("hides pen status card when showDirectoryPicker is unavailable", async ({
+  test("hides pen connect hint on Downloads and shows unsupported notice on Pen tab when showDirectoryPicker is unavailable", async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -12,10 +12,13 @@ test.describe("tiptoi Pen Direct Push", () => {
     await page.goto("/");
     await page.getByRole("tab", { name: /download/i }).click();
 
-    await expect(page.getByTestId("pen-status-card")).toHaveCount(0);
+    await expect(page.getByTestId("pen-connect-hint")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: /save to tiptoi/i }),
     ).toBeVisible();
+
+    await page.getByRole("tab", { name: /^pen$/i }).click();
+    await expect(page.getByTestId("pen-unsupported")).toBeVisible();
   });
 
   test("connects to mock tiptoi pen, shows metadata, resolves ID collision, and manages files", async ({
@@ -106,17 +109,26 @@ test.describe("tiptoi Pen Direct Push", () => {
     });
 
     await page.goto("/");
-    await page.getByRole("tab", { name: /download/i }).click();
 
-    // Initially disconnected
+    // Downloads tab shows connect hint when disconnected and opens Pen tab
+    await page.getByRole("tab", { name: /download/i }).click();
+    await expect(page.getByTestId("pen-connect-hint")).toBeVisible();
+    await page.getByRole("button", { name: /open pen tab/i }).click();
+
+    // Pen tab shows connection card
     await expect(page.getByTestId("pen-status-card")).toBeVisible();
     await page.getByRole("button", { name: /connect tiptoi pen/i }).click();
 
-    // Connected state with pen info from .tiptoi.log
-    await expect(page.getByText("GERMAN · 3203L-V2.1")).toBeVisible();
-    await expect(page.getByText("1 GME")).toBeVisible();
+    // Connected state with pen info, disk usage, and always-expanded files table
+    await expect(page.getByText("GERMAN · 3203L-V2.1 · 3203L")).toBeVisible();
+    await expect(page.getByTestId("pen-disk-usage")).toBeVisible();
+    await expect(page.getByText(/1 GME/)).toBeVisible();
+    await expect(page.getByTestId("pen-files-table")).toBeVisible();
+    await expect(page.getByText("ExistingBook.gme")).toBeVisible();
 
-    // Primary button switches to Push to tiptoi
+    // Downloads tab primary button switches to Push to tiptoi and hides connect hint
+    await page.getByRole("tab", { name: /download/i }).click();
+    await expect(page.getByTestId("pen-connect-hint")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: /push to tiptoi/i }),
     ).toBeVisible();
@@ -134,19 +146,19 @@ test.describe("tiptoi Pen Direct Push", () => {
     await page.waitForTimeout(400);
     await expect(page.getByText(/ExistingBook\.gme/)).toBeVisible();
 
-    // Switch back to Download tab and verify collision alert there too
-    await page.getByRole("tab", { name: /download/i }).click();
+    // Switch back to Pen tab and verify collision alert + auto-pick + delete
+    await page.getByRole("tab", { name: /^pen$/i }).click();
     await expect(page.getByTestId("pen-product-id-collision")).toBeVisible();
-    await expect(page.getByText(/ExistingBook\.gme/)).toBeVisible();
+    await expect(page.getByText(/ExistingBook\.gme/).first()).toBeVisible();
 
     // Auto-pick free ID clears the collision
     await page.getByRole("button", { name: /auto-pick free id/i }).click();
     await expect(page.getByTestId("pen-product-id-collision")).toHaveCount(0);
 
-    // Manage files drawer lists ExistingBook.gme and allows deletion
-    await page.getByRole("button", { name: /manage files/i }).click();
-    await expect(page.getByText("ExistingBook.gme")).toBeVisible();
-    await page.getByRole("button", { name: /delete ExistingBook\.gme/i }).click();
-    await expect(page.getByText("0 GME")).toBeVisible();
+    // Delete ExistingBook.gme directly from the expanded files table
+    await page
+      .getByRole("button", { name: /delete ExistingBook\.gme/i })
+      .click();
+    await expect(page.getByText(/0 GME/)).toBeVisible();
   });
 });

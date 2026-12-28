@@ -6,12 +6,13 @@ import {
   isDirectoryPickerSupported,
   loadPersistedPenHandle,
   type PenGmeFile,
+  type PenStorageUsage,
   pickPenDirectory,
   queryPenPermission,
   readPenInfo,
   requestPenPermission,
   savePersistedPenHandle,
-  scanPenGmeFiles,
+  scanPenContents,
   type TiptoiPenInfo,
   writeGmeToPen,
 } from "../util/tiptoiPen";
@@ -19,11 +20,18 @@ import {
 export type PenConnectionStatus =
   "disconnected" | "needs-permission" | "connected";
 
+const EMPTY_USAGE: PenStorageUsage = {
+  gmeBytes: 0,
+  totalUsedBytes: 0,
+  fileCount: 0,
+};
+
 interface PenState {
   status: PenConnectionStatus;
   directoryName: string | null;
   penInfo: TiptoiPenInfo | null;
   gmeFiles: PenGmeFile[];
+  usage: PenStorageUsage;
   isBusy: boolean;
   handle: FileSystemDirectoryHandle | null;
 }
@@ -33,6 +41,7 @@ const penState = proxy<PenState>({
   directoryName: null,
   penInfo: null,
   gmeFiles: [],
+  usage: { ...EMPTY_USAGE },
   isBusy: false,
   handle: null,
 });
@@ -49,17 +58,19 @@ async function syncFromHandle(
       penState.directoryName = handle.name;
       penState.penInfo = null;
       penState.gmeFiles = [];
+      penState.usage = { ...EMPTY_USAGE };
       return false;
     }
 
-    const [penInfo, gmeFiles] = await Promise.all([
+    const [penInfo, contents] = await Promise.all([
       readPenInfo(handle),
-      scanPenGmeFiles(handle),
+      scanPenContents(handle),
     ]);
     penState.status = "connected";
     penState.directoryName = handle.name;
     penState.penInfo = penInfo;
-    penState.gmeFiles = gmeFiles;
+    penState.gmeFiles = contents.gmeFiles;
+    penState.usage = contents.usage;
     return true;
   } catch {
     // Handle is no longer reachable (pen unplugged/unmounted)
@@ -67,6 +78,7 @@ async function syncFromHandle(
     penState.directoryName = handle.name;
     penState.penInfo = null;
     penState.gmeFiles = [];
+    penState.usage = { ...EMPTY_USAGE };
     return false;
   }
 }
@@ -116,6 +128,7 @@ async function disconnect(): Promise<void> {
   penState.directoryName = null;
   penState.penInfo = null;
   penState.gmeFiles = [];
+  penState.usage = { ...EMPTY_USAGE };
   await clearPersistedPenHandle();
 }
 
@@ -181,6 +194,7 @@ export function useTiptoiPen() {
     directoryName: snap.directoryName,
     penInfo: snap.penInfo,
     gmeFiles: snap.gmeFiles,
+    usage: snap.usage,
     isBusy: snap.isBusy,
     connect,
     reconnect,

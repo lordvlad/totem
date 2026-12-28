@@ -22,6 +22,22 @@ export interface PenGmeFile {
   size: number;
 }
 
+export interface PenStorageUsage {
+  gmeBytes: number;
+  totalUsedBytes: number;
+  fileCount: number;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 interface DirectoryPickerOptions {
   id?: string;
   mode?: "read" | "readwrite";
@@ -176,30 +192,103 @@ export async function readPenInfo(
   }
 }
 
+async function sumDirectoryBytes(
+  dirHandle: FileSystemDirectoryHandle,
+  depth: number,
+): Promise<{ bytes: number; count: number }> {
+  if (depth > 2 || typeof dirHandle.values !== "function") {
+    return { bytes: 0, count: 0 };
+  }
+  let bytes = 0;
+  let count = 0;
+  for await (const entry of dirHandle.values()) {
+    if (entry.kind === "file") {
+      try {
+        const file = await (entry as FileSystemFileHandle).getFile();
+        bytes += file.size;
+        count += 1;
+      } catch {
+        // Skip unreadable entries
+      }
+    } else if (entry.kind === "directory") {
+      try {
+        const sub = await sumDirectoryBytes(
+          entry as FileSystemDirectoryHandle,
+          depth + 1,
+        );
+        bytes += sub.bytes;
+        count += sub.count;
+      } catch {
+        // Skip unreadable subdirectories
+      }
+    }
+  }
+  return { bytes, count };
+}
+
+export async function scanPenContents(
+  dirHandle: FileSystemDirectoryHandle,
+): Promise<{ gmeFiles: PenGmeFile[]; usage: PenStorageUsage }> {
+  if (typeof dirHandle.values !== "function") {
+    return {
+      gmeFiles: [],
+      usage: { gmeBytes: 0, totalUsedBytes: 0, fileCount: 0 },
+    };
+  }
+
+  const gmeFiles: PenGmeFile[] = [];
+  let gmeBytes = 0;
+  let totalUsedBytes = 0;
+  let fileCount = 0;
+
+  for await (const entry of dirHandle.values()) {
+    if (entry.kind === "file") {
+      try {
+        const fileHandle = entry as FileSystemFileHandle;
+        const file = await fileHandle.getFile();
+        totalUsedBytes += file.size;
+        fileCount += 1;
+
+        if (entry.name.toLowerCase().endsWith(".gme")) {
+          const slice = await file.slice(0, GME_HEADER_READ_SIZE).arrayBuffer();
+          const { productId, version } = parseGmeHeader(new Uint8Array(slice));
+          gmeBytes += file.size;
+          gmeFiles.push({
+            fileName: entry.name,
+            productId,
+            version,
+            size: file.size,
+          });
+        }
+      } catch {
+        // Skip unreadable files
+      }
+    } else if (entry.kind === "directory") {
+      try {
+        const sub = await sumDirectoryBytes(
+          entry as FileSystemDirectoryHandle,
+          1,
+        );
+        totalUsedBytes += sub.bytes;
+        fileCount += sub.count;
+      } catch {
+        // Skip unreadable subdirectories
+      }
+    }
+  }
+
+  gmeFiles.sort((a, b) => a.fileName.localeCompare(b.fileName));
+  return {
+    gmeFiles,
+    usage: { gmeBytes, totalUsedBytes, fileCount },
+  };
+}
+
 export async function scanPenGmeFiles(
   dirHandle: FileSystemDirectoryHandle,
 ): Promise<PenGmeFile[]> {
-  if (typeof dirHandle.values !== "function") return [];
-
-  const results: PenGmeFile[] = [];
-  for await (const entry of dirHandle.values()) {
-    if (entry.kind !== "file" || !entry.name.toLowerCase().endsWith(".gme")) {
-      continue;
-    }
-    const fileHandle = entry as FileSystemFileHandle;
-    const file = await fileHandle.getFile();
-    const slice = await file.slice(0, GME_HEADER_READ_SIZE).arrayBuffer();
-    const { productId, version } = parseGmeHeader(new Uint8Array(slice));
-    results.push({
-      fileName: entry.name,
-      productId,
-      version,
-      size: file.size,
-    });
-  }
-
-  results.sort((a, b) => a.fileName.localeCompare(b.fileName));
-  return results;
+  const { gmeFiles } = await scanPenContents(dirHandle);
+  return gmeFiles;
 }
 
 export async function writeGmeToPen(

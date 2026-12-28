@@ -14,10 +14,12 @@ import {
 import { AudioPanel } from "./AudioPanel";
 import { AudioToolbar } from "./AudioToolbar";
 import { CatalogPanel } from "./CatalogPanel";
+import Usb from "../components/icons/Usb";
 import { DownloadPanel } from "./DownloadPanel";
 import { LayoutPanel } from "./LayoutPanel";
 import Settings from "../components/icons/Settings";
 import { OptionsPanel } from "./OptionsPanel";
+import { PenPanel } from "./PenPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 
 export function MainPanel() {
@@ -54,6 +56,10 @@ export function MainPanel() {
         >{i18n`Downloads`}</Tabs.Tab>
         <Flex style={{ flex: 1 }} />
         <Tabs.Tab
+          value="pen"
+          leftSection={<Usb {...iconStyle} />}
+        >{i18n`Pen`}</Tabs.Tab>
+        <Tabs.Tab
           value="catalog"
           leftSection={<BookOpen {...iconStyle} />}
         >{i18n`Catalog`}</Tabs.Tab>
@@ -77,12 +83,16 @@ export function MainPanel() {
         <LayoutPanel />
         <Space h="xl" />
       </Tabs.Panel>
-      <Tabs.Panel value="catalog">
-        <CatalogPanel />
-        <Space h="xl" />
-      </Tabs.Panel>
       <Tabs.Panel value="download">
         <DownloadPanel />
+        <Space h="xl" />
+      </Tabs.Panel>
+      <Tabs.Panel value="pen">
+        <PenPanel />
+        <Space h="xl" />
+      </Tabs.Panel>
+      <Tabs.Panel value="catalog">
+        <CatalogPanel />
         <Space h="xl" />
       </Tabs.Panel>
     </Tabs>

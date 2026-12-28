@@ -1,4 +1,5 @@
 import {
+  Alert,
   Anchor,
   Badge,
   Button,
@@ -15,6 +16,7 @@ import { notifications } from "@mantine/notifications";
 import { useCallback, useMemo, useState } from "react";
 import { useI18n } from "../hooks/useI18n";
 import {
+  setActiveTab,
   setCatalogCategory,
   setCatalogQuery,
   useNavigation,
@@ -28,7 +30,6 @@ import {
   searchCatalog,
 } from "../util/catalog";
 import { iconStyle } from "../util/constants";
-import { PenStatusCard } from "./PenStatusCard";
 import AlertTriangle from "./icons/AlertTriangle";
 import { Download } from "./icons/Download";
 import Feather from "./icons/Feather";
@@ -100,7 +101,28 @@ export function CatalogPanel() {
 
   return (
     <Stack gap="md">
-      <PenStatusCard />
+      {pen.isSupported && pen.status !== "connected" && (
+        <Alert
+          color="blue"
+          variant="light"
+          icon={<Usb {...iconStyle} />}
+          p="xs"
+          data-testid="pen-connect-hint"
+        >
+          <Group justify="space-between" gap="xs">
+            <Text size="xs">
+              {i18n`Connect your tiptoi pen in the Pen tab for quicker access.`}
+            </Text>
+            <Button
+              size="compact-xs"
+              variant="light"
+              onClick={() => setActiveTab("pen")}
+            >
+              {i18n`Open Pen tab`}
+            </Button>
+          </Group>
+        </Alert>
+      )}
 
       <Group align="flex-end" gap="sm">
         <TextInput

@@ -10,7 +10,6 @@ import {
   Table,
   Text,
 } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useCallback } from "react";
 import { useI18n } from "../hooks/useI18n";
@@ -21,6 +20,7 @@ import { findCatalogItemForPenFile } from "../util/catalog";
 import { iconStyle } from "../util/constants";
 import {
   findProductIdCollision,
+  formatBytes,
   suggestFreeProductId,
 } from "../util/tiptoiPen";
 import AlertTriangle from "./icons/AlertTriangle";
@@ -28,18 +28,10 @@ import { RefreshCCW } from "./icons/RefreshCCW";
 import Trash from "./icons/Trash";
 import Usb from "./icons/Usb";
 
-function formatSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-export function PenStatusCard() {
+export function PenPanel() {
   const i18n = useI18n();
   const [options, setOptions] = useOptions();
   const pen = useTiptoiPen();
-  const [filesOpen, { toggle: toggleFiles }] = useDisclosure(false);
 
   const onConnect = useCallback(async () => {
     try {
@@ -90,7 +82,17 @@ export function PenStatusCard() {
     [pen, i18n],
   );
 
-  if (!pen.isSupported) return null;
+  if (!pen.isSupported) {
+    return (
+      <Alert
+        color="gray"
+        icon={<Usb {...iconStyle} />}
+        data-testid="pen-unsupported"
+      >
+        {i18n`Direct tiptoi pen access requires a Chromium-based desktop browser (Chrome, Edge, Brave).`}
+      </Alert>
+    );
+  }
 
   const collision =
     pen.status === "connected"
@@ -105,93 +107,43 @@ export function PenStatusCard() {
   };
 
   return (
-    <Paper withBorder p="xs" mb="sm" data-testid="pen-status-card">
-      {pen.status === "disconnected" && (
-        <Group justify="space-between" gap="xs">
-          <Text size="sm" c="dimmed">
-            {i18n`Connect your tiptoi pen to push GME files directly.`}
-          </Text>
-          <Button
-            size="xs"
-            variant="light"
-            loading={pen.isBusy}
-            onClick={onConnect}
-            leftSection={<Usb {...iconStyle} />}
-          >
-            {i18n`Connect tiptoi pen`}
-          </Button>
-        </Group>
-      )}
-
-      {pen.status === "needs-permission" && (
-        <Group justify="space-between" gap="xs">
-          <Group gap="xs">
-            <Badge color="yellow" variant="light">
-              {i18n`Reconnect required`}
-            </Badge>
-            <Text size="sm">{pen.directoryName}</Text>
-          </Group>
-          <Group gap="xs">
+    <Stack gap="md">
+      <Paper withBorder p="md" data-testid="pen-status-card">
+        {pen.status === "disconnected" && (
+          <Group justify="space-between" gap="xs">
+            <Text size="sm" c="dimmed">
+              {i18n`Connect your tiptoi pen to push GME files directly.`}
+            </Text>
             <Button
-              size="xs"
+              size="sm"
               variant="light"
               loading={pen.isBusy}
-              onClick={onReconnect}
+              onClick={onConnect}
               leftSection={<Usb {...iconStyle} />}
             >
-              {i18n`Reconnect tiptoi pen`}
-            </Button>
-            <Button
-              size="xs"
-              variant="subtle"
-              color="gray"
-              onClick={() => void pen.disconnect()}
-            >
-              {i18n`Disconnect`}
+              {i18n`Connect tiptoi pen`}
             </Button>
           </Group>
-        </Group>
-      )}
+        )}
 
-      {pen.status === "connected" && (
-        <Stack gap="xs">
+        {pen.status === "needs-permission" && (
           <Group justify="space-between" gap="xs">
             <Group gap="xs">
-              <Badge color="green" variant="light">
-                {i18n`Connected`}
+              <Badge color="yellow" variant="light">
+                {i18n`Reconnect required`}
               </Badge>
-              <Text size="sm" fw={500}>
-                {pen.directoryName}
-              </Text>
-              {pen.penInfo && (
-                <Text size="xs" c="dimmed">
-                  {[pen.penInfo.language, pen.penInfo.firmware]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Text>
-              )}
-              <Badge size="sm" variant="outline">
-                {pen.gmeFiles.length} GME
-              </Badge>
+              <Text size="sm">{pen.directoryName}</Text>
             </Group>
-            <Group gap={4}>
+            <Group gap="xs">
               <Button
                 size="xs"
-                variant="subtle"
-                onClick={toggleFiles}
-                disabled={pen.gmeFiles.length === 0}
-              >
-                {filesOpen ? i18n`Hide files` : i18n`Manage files`}
-              </Button>
-              <ActionIcon
-                size="sm"
-                variant="subtle"
-                aria-label={i18n`Refresh`}
+                variant="light"
                 loading={pen.isBusy}
-                onClick={() => void pen.refresh()}
+                onClick={onReconnect}
+                leftSection={<Usb {...iconStyle} />}
               >
-                <RefreshCCW {...iconStyle} />
-              </ActionIcon>
+                {i18n`Reconnect tiptoi pen`}
+              </Button>
               <Button
                 size="xs"
                 variant="subtle"
@@ -202,31 +154,93 @@ export function PenStatusCard() {
               </Button>
             </Group>
           </Group>
+        )}
 
-          {collision && (
-            <Alert
-              color="orange"
-              icon={<AlertTriangle {...iconStyle} />}
-              p="xs"
-              data-testid="pen-product-id-collision"
-            >
-              <Group justify="space-between" gap="xs">
-                <Text size="xs">
-                  {i18n`Product ID ${options.productId} is already used on the pen by ${collision.fileName}.`}
+        {pen.status === "connected" && (
+          <Stack gap="sm">
+            <Group justify="space-between" gap="xs">
+              <Group gap="xs" wrap="wrap">
+                <Badge color="green" variant="light">
+                  {i18n`Connected`}
+                </Badge>
+                <Text size="sm" fw={500}>
+                  {pen.directoryName}
                 </Text>
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  color="orange"
-                  onClick={onAutoPickFreeId}
+                {pen.penInfo && (
+                  <Text size="xs" c="dimmed">
+                    {[
+                      pen.penInfo.language,
+                      pen.penInfo.firmware,
+                      pen.penInfo.mcu,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                )}
+              </Group>
+              <Group gap={4}>
+                <ActionIcon
+                  size="sm"
+                  variant="subtle"
+                  aria-label={i18n`Refresh`}
+                  loading={pen.isBusy}
+                  onClick={() => void pen.refresh()}
                 >
-                  {i18n`Auto-pick free ID`}
+                  <RefreshCCW {...iconStyle} />
+                </ActionIcon>
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  color="gray"
+                  onClick={() => void pen.disconnect()}
+                >
+                  {i18n`Disconnect`}
                 </Button>
               </Group>
-            </Alert>
-          )}
+            </Group>
 
-          {filesOpen && pen.gmeFiles.length > 0 && (
+            <Group gap="md" wrap="wrap" data-testid="pen-disk-usage">
+              <Badge size="sm" variant="outline">
+                {pen.gmeFiles.length} GME ({formatBytes(pen.usage.gmeBytes)})
+              </Badge>
+              <Text size="xs" c="dimmed">
+                {i18n`Used space`}: {formatBytes(pen.usage.totalUsedBytes)}
+              </Text>
+            </Group>
+
+            {collision && (
+              <Alert
+                color="orange"
+                icon={<AlertTriangle {...iconStyle} />}
+                p="xs"
+                data-testid="pen-product-id-collision"
+              >
+                <Group justify="space-between" gap="xs">
+                  <Text size="xs">
+                    {i18n`Product ID ${options.productId} is already used on the pen by ${collision.fileName}.`}
+                  </Text>
+                  <Button
+                    size="compact-xs"
+                    variant="light"
+                    color="orange"
+                    onClick={onAutoPickFreeId}
+                  >
+                    {i18n`Auto-pick free ID`}
+                  </Button>
+                </Group>
+              </Alert>
+            )}
+          </Stack>
+        )}
+      </Paper>
+
+      {pen.status === "connected" && (
+        <Paper withBorder p="md" data-testid="pen-files-table">
+          {pen.gmeFiles.length === 0 ? (
+            <Text size="sm" c="dimmed" ta="center" py="md">
+              {i18n`No GME files found on this pen.`}
+            </Text>
+          ) : (
             <Table fz="xs" highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
@@ -263,7 +277,7 @@ export function PenStatusCard() {
                         )}
                       </Table.Td>
                       <Table.Td>{file.productId ?? "—"}</Table.Td>
-                      <Table.Td>{formatSize(file.size)}</Table.Td>
+                      <Table.Td>{formatBytes(file.size)}</Table.Td>
                       <Table.Td>
                         <ActionIcon
                           size="xs"
@@ -281,8 +295,8 @@ export function PenStatusCard() {
               </Table.Tbody>
             </Table>
           )}
-        </Stack>
+        </Paper>
       )}
-    </Paper>
+    </Stack>
   );
 }

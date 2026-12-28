@@ -2,7 +2,7 @@ import { proxy, useSnapshot } from "valtio";
 import type { CatalogItem } from "../util/catalog";
 
 export type MainTab =
-  "audio" | "projects" | "options" | "layout" | "catalog" | "download";
+  "audio" | "projects" | "options" | "layout" | "download" | "pen" | "catalog";
 
 interface NavigationState {
   activeTab: MainTab;

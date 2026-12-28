@@ -102,12 +102,11 @@ test.describe("tiptoi Catalog Tab & Manage Files Enrichment", () => {
 
     await page.goto("/");
 
-    // Connect pen in Downloads tab and open Manage files
-    await page.getByRole("tab", { name: /downloads/i }).click();
+    // Connect pen in the dedicated Pen tab (files table is already expanded)
+    await page.getByRole("tab", { name: /^pen$/i }).click();
     await page.getByRole("button", { name: /connect tiptoi pen/i }).click();
-    await page.getByRole("button", { name: /manage files/i }).click();
 
-    // Manage files displays catalog title as clickable link with filename underneath
+    // Expanded files table displays catalog title as clickable link with filename underneath
     const titleLink = page.getByRole("button", { name: /Uhr und Zeit/i });
     await expect(titleLink).toBeVisible();
     await expect(page.getByText("Uhr_und_Zeit.gme")).toBeVisible();
@@ -128,7 +127,8 @@ test.describe("tiptoi Catalog Tab & Manage Files Enrichment", () => {
     await page.getByRole("button", { name: /add to tiptoi/i }).first().click();
 
     // Book is now installed on the mock pen
-    await expect(page.getByText("2 GME")).toBeVisible();
     await expect(page.getByText("On pen", { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: /^pen$/i }).click();
+    await expect(page.getByText(/2 GME/)).toBeVisible();
   });
 });

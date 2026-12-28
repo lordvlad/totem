@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   Checkbox,
   Flex,
@@ -20,12 +21,12 @@ import { BookImage } from "../components/icons/BookImage";
 import { useOptions } from "../hooks/useOptions";
 import { useLibrary } from "../hooks/useLibrary";
 import { useI18n } from "../hooks/useI18n";
+import { setActiveTab } from "../hooks/useNavigation";
 import { useTiptoiPen } from "../hooks/useTiptoiPen";
 import { iconStyle } from "../util/constants";
 import { type GmeBuildConfig } from "../util/gme/gme";
 import { useGmeBuilder } from "../util/gme/useGmeBuilder";
 import { showSaveFilePicker } from "../util/fileSystemFallback";
-import { PenStatusCard } from "./PenStatusCard";
 import Usb from "./icons/Usb";
 import {
   activateTestPrintMode,
@@ -296,7 +297,29 @@ export function DownloadPanel() {
 
   return (
     <>
-      <PenStatusCard />
+      {pen.isSupported && pen.status !== "connected" && (
+        <Alert
+          color="blue"
+          variant="light"
+          icon={<Usb {...iconStyle} />}
+          mb="sm"
+          p="xs"
+          data-testid="pen-connect-hint"
+        >
+          <Group justify="space-between" gap="xs">
+            <Text size="xs">
+              {i18n`Connect your tiptoi pen in the Pen tab for quicker access.`}
+            </Text>
+            <Button
+              size="compact-xs"
+              variant="light"
+              onClick={() => setActiveTab("pen")}
+            >
+              {i18n`Open Pen tab`}
+            </Button>
+          </Group>
+        </Alert>
+      )}
       <Group gap={4}>
         {pen.status === "connected" ? (
           <>

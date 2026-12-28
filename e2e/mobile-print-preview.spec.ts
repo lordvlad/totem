@@ -105,10 +105,8 @@ test.describe("Mobile Print Preview", () => {
     await expect(fab).toBeVisible();
 
     // Switch to table layout
-    const tableLayoutTab = page
-      .getByRole("tab", { name: /table/i })
-      .filter({ has: page.locator("svg") });
-    await tableLayoutTab.click();
+    const tableLayoutRadio = page.getByRole("radio", { name: /table/i });
+    await tableLayoutRadio.click();
     await page.waitForTimeout(500);
 
     // FAB should still be visible on table layout

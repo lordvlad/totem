@@ -181,9 +181,9 @@ test.describe("OID Code Generation", () => {
     await page.waitForTimeout(500);
 
     // Test 1: Verify Tiles layout is default and displays control OID codes
-    // Check that we're on the tiles tab
-    const tilesTab = page.getByRole("tab", { name: /tiles/i });
-    await expect(tilesTab).toHaveAttribute("aria-selected", "true");
+    // Check that tiles radio is selected
+    const tilesRadio = page.getByRole("radio", { name: /tiles/i });
+    await expect(tilesRadio).toBeChecked();
 
     // Verify OID patterns exist for control buttons
     // Even without tracks, control buttons (stop, replay) should render OID codes
@@ -209,13 +209,13 @@ test.describe("OID Code Generation", () => {
     }
 
     // Test 2: Switch to Table layout and verify OID codes
-    const tableTab = page.getByRole("tab", { name: /table/i });
-    await expect(tableTab).toBeVisible();
-    await tableTab.click();
+    const tableRadio = page.getByRole("radio", { name: /table/i });
+    await expect(tableRadio).toBeVisible();
+    await tableRadio.click();
     await page.waitForTimeout(500);
 
     // Verify table layout is active
-    await expect(tableTab).toHaveAttribute("aria-selected", "true");
+    await expect(tableRadio).toBeChecked();
 
     // Verify OID patterns exist in table layout
     svgPatterns = page.locator("svg pattern");
@@ -231,13 +231,13 @@ test.describe("OID Code Generation", () => {
     }
 
     // Test 3: Switch to Custom layout
-    const customTab = page.getByRole("tab", { name: /custom/i });
-    await expect(customTab).toBeVisible();
-    await customTab.click();
+    const customRadio = page.getByRole("radio", { name: /custom/i });
+    await expect(customRadio).toBeVisible();
+    await customRadio.click();
     await page.waitForTimeout(500);
 
     // Verify custom layout is active
-    await expect(customTab).toHaveAttribute("aria-selected", "true");
+    await expect(customRadio).toBeChecked();
 
     // Custom layout may have different OID code display
     svgPatterns = page.locator("svg pattern");
@@ -247,11 +247,11 @@ test.describe("OID Code Generation", () => {
     expect(customPatternCount).toBeGreaterThanOrEqual(0);
 
     // Test 4: Switch back to Tiles and verify tile size configuration exists
-    await tilesTab.click();
+    await tilesRadio.click();
     await page.waitForTimeout(500);
 
-    // Verify we're back on tiles tab
-    await expect(tilesTab).toHaveAttribute("aria-selected", "true");
+    // Verify we're back on tiles layout
+    await expect(tilesRadio).toBeChecked();
 
     // Look for tile size configuration in the tiles panel
     // The TileLayoutPanel should have a tile size selector
@@ -272,17 +272,17 @@ test.describe("OID Code Generation", () => {
 
     // Verify we can navigate between all three layout types
     // This confirms the layout switcher works correctly
-    await tableTab.click();
+    await tableRadio.click();
     await page.waitForTimeout(300);
-    await expect(tableTab).toHaveAttribute("aria-selected", "true");
+    await expect(tableRadio).toBeChecked();
 
-    await customTab.click();
+    await customRadio.click();
     await page.waitForTimeout(300);
-    await expect(customTab).toHaveAttribute("aria-selected", "true");
+    await expect(customRadio).toBeChecked();
 
-    await tilesTab.click();
+    await tilesRadio.click();
     await page.waitForTimeout(300);
-    await expect(tilesTab).toHaveAttribute("aria-selected", "true");
+    await expect(tilesRadio).toBeChecked();
   });
 
   // TODO: Add test for OID code download/print

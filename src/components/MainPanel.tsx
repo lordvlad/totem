@@ -49,14 +49,14 @@ export function MainPanel() {
           leftSection={<Layout {...iconStyle} />}
         >{i18n`Layout`}</Tabs.Tab>
         <Tabs.Tab
-          value="catalog"
-          leftSection={<BookOpen {...iconStyle} />}
-        >{i18n`Catalog`}</Tabs.Tab>
-        <Flex style={{ flex: 1 }} />
-        <Tabs.Tab
           value="download"
           leftSection={<Download {...iconStyle} />}
         >{i18n`Downloads`}</Tabs.Tab>
+        <Flex style={{ flex: 1 }} />
+        <Tabs.Tab
+          value="catalog"
+          leftSection={<BookOpen {...iconStyle} />}
+        >{i18n`Catalog`}</Tabs.Tab>
       </Tabs.List>
       <Space h="xl" />
       <Tabs.Panel value="audio">

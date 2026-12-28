@@ -20,10 +20,13 @@ import { BookImage } from "../components/icons/BookImage";
 import { useOptions } from "../hooks/useOptions";
 import { useLibrary } from "../hooks/useLibrary";
 import { useI18n } from "../hooks/useI18n";
+import { useTiptoiPen } from "../hooks/useTiptoiPen";
 import { iconStyle } from "../util/constants";
 import { type GmeBuildConfig } from "../util/gme/gme";
 import { useGmeBuilder } from "../util/gme/useGmeBuilder";
 import { showSaveFilePicker } from "../util/fileSystemFallback";
+import { PenStatusCard } from "./PenStatusCard";
+import Usb from "./icons/Usb";
 import {
   activateTestPrintMode,
   deactivateTestPrintMode,
@@ -52,39 +55,51 @@ export function DownloadPanel() {
     value: { tracks },
   } = useLibrary();
   const [isBundling, setIsBundling] = useState(false);
+  const pen = useTiptoiPen();
 
   const { build } = useGmeBuilder();
+  const createBuildConfig = useCallback((): GmeBuildConfig => {
+    const scripts: GmeBuildConfig["scripts"] = {
+      [playAllOid]: [
+        {
+          conditions: [],
+          actions: [
+            {
+              cmd: "playAllRange",
+              param: { value: (tracks.length + 1) | (1 << 8) },
+            },
+          ],
+          playlist: [],
+        },
+      ],
+    };
+
+    return {
+      tracks,
+      productId,
+      language,
+      scripts,
+      stopOid: stopOid,
+      replayOid: replayOid,
+      powerOnSounds:
+        powerOnSoundIndex !== null ? [powerOnSoundIndex] : undefined,
+    };
+  }, [
+    tracks,
+    playAllOid,
+    stopOid,
+    replayOid,
+    productId,
+    language,
+    powerOnSoundIndex,
+  ]);
+
   const onBundleClick = useCallback(async () => {
     if (tracks.length === 0) return;
 
     setIsBundling(true);
     try {
-      const scripts: GmeBuildConfig["scripts"] = {
-        [playAllOid]: [
-          {
-            conditions: [],
-            actions: [
-              {
-                cmd: "playAllRange",
-                param: { value: (tracks.length + 1) | (1 << 8) },
-              },
-            ],
-            playlist: [],
-          },
-        ],
-      };
-
-      const cfg: GmeBuildConfig = {
-        tracks,
-        productId,
-        language,
-        scripts,
-        stopOid: stopOid,
-        replayOid: replayOid,
-        powerOnSounds:
-          powerOnSoundIndex !== null ? [powerOnSoundIndex] : undefined,
-      };
-
+      const cfg = createBuildConfig();
       const handle = await showSaveFilePicker({
         suggestedName: `Totem - ${projectName}.gme`,
         types: [
@@ -115,16 +130,32 @@ export function DownloadPanel() {
     } finally {
       setIsBundling(false);
     }
-  }, [
-    tracks,
-    playAllOid,
-    stopOid,
-    replayOid,
-    productId,
-    language,
-    projectName,
-    powerOnSoundIndex,
-  ]);
+  }, [tracks.length, createBuildConfig, projectName, build, i18n]);
+
+  const onPushToPenClick = useCallback(async () => {
+    if (tracks.length === 0) return;
+
+    setIsBundling(true);
+    try {
+      const cfg = createBuildConfig();
+      await pen.pushGme(`Totem - ${projectName}.gme`, build(cfg));
+      notifications.show({
+        title: i18n`Success`,
+        message: i18n`Copied to tiptoi pen. Safely eject before unplugging.`,
+        autoClose: 10 * 1000,
+        icon: <Feather />,
+      });
+    } catch (e) {
+      notifications.show({
+        title: i18n`Error`,
+        message: String(e),
+        autoClose: 10 * 1000,
+        icon: <AlertTriangle />,
+      });
+    } finally {
+      setIsBundling(false);
+    }
+  }, [tracks.length, createBuildConfig, pen, projectName, build, i18n]);
 
   const [printHintRead, setPrintHintRead] = useLocalStorage({
     key: "print-hint-read",
@@ -265,16 +296,41 @@ export function DownloadPanel() {
 
   return (
     <>
+      <PenStatusCard />
       <Group gap={4}>
-        <Button
-          pr={8}
-          disabled={tracks.length === 0}
-          onClick={onBundleClick}
-          loading={isBundling}
-          leftSection={<Feather {...iconStyle} />}
-        >
-          {i18n`Save to tiptoi`}
-        </Button>
+        {pen.status === "connected" ? (
+          <>
+            <Button
+              pr={8}
+              disabled={tracks.length === 0}
+              onClick={onPushToPenClick}
+              loading={isBundling || pen.isBusy}
+              leftSection={<Usb {...iconStyle} />}
+            >
+              {i18n`Push to tiptoi`}
+            </Button>
+            <Button
+              pr={8}
+              variant="light"
+              disabled={tracks.length === 0}
+              onClick={onBundleClick}
+              loading={isBundling}
+              leftSection={<Feather {...iconStyle} />}
+            >
+              {i18n`Save as file`}
+            </Button>
+          </>
+        ) : (
+          <Button
+            pr={8}
+            disabled={tracks.length === 0}
+            onClick={onBundleClick}
+            loading={isBundling}
+            leftSection={<Feather {...iconStyle} />}
+          >
+            {i18n`Save to tiptoi`}
+          </Button>
+        )}
         <Button
           pr={8}
           disabled={isBundling || tracks.length === 0}

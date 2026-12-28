@@ -32,6 +32,14 @@ test.describe("Totem Application", () => {
       "href",
       "https://github.com/lordvlad/totem/issues",
     );
+
+    // Check for donate link
+    const donateLink = page.getByRole("link", { name: /donate/i });
+    await expect(donateLink).toBeVisible();
+    await expect(donateLink).toHaveAttribute(
+      "href",
+      "https://ko-fi.com/waldemarreusch",
+    );
   });
 
   test("should display file upload interface and track management controls", async ({

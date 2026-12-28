@@ -1,6 +1,7 @@
 import { Flex, Button, Box } from "@mantine/core";
 import AlertTriangle from "../icons/AlertTriangle";
 import Github from "../icons/Github";
+import Heart from "../icons/Heart";
 import { useI18n } from "../../hooks/useI18n/useI18n";
 import { iconStyle } from "../../util/constants";
 
@@ -28,6 +29,16 @@ export function AppFooter() {
         leftSection={<AlertTriangle {...iconStyle} />}
       >
         {i18n`File an issue`}
+      </Button>
+      <Button
+        component="a"
+        variant="subtle"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://ko-fi.com/waldemarreusch"
+        leftSection={<Heart {...iconStyle} />}
+      >
+        {i18n`Donate`}
       </Button>
       <Box style={{ flexGrow: 1 }} />
       {gitHash && (

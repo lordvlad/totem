@@ -1,14 +1,32 @@
-import { Checkbox, NumberInput, TextInput } from "@mantine/core";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Group,
+  NumberInput,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
 import debounce from "lodash.debounce";
 import { useCallback, useEffect } from "react";
 import { FormField } from "../components/FormField";
 import { useI18n } from "../hooks/useI18n/useI18n";
 import { useOptions } from "../hooks/useOptions";
+import { useTiptoiPen } from "../hooks/useTiptoiPen";
+import {
+  findProductIdCollision,
+  suggestFreeProductId,
+} from "../util/tiptoiPen";
 
 export function OptionsPanel() {
   const i18n = useI18n();
   const [options, setOptions] = useOptions();
+  const pen = useTiptoiPen();
+  const productIdCollision =
+    pen.status === "connected"
+      ? findProductIdCollision(pen.gmeFiles, options.productId)
+      : undefined;
   const form = useForm({
     initialValues: { ...options },
     onValuesChange: useCallback(
@@ -37,6 +55,26 @@ export function OptionsPanel() {
           mt={0.75}
           {...form.getInputProps("productId")}
         />
+        {productIdCollision && (
+          <Alert color="orange" mt="xs" p="xs">
+            <Group justify="space-between" gap="xs">
+              <Text size="xs">
+                {i18n`Product ID ${options.productId} is already used on the pen by ${productIdCollision.fileName}.`}
+              </Text>
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="orange"
+                onClick={() => {
+                  const freeId = suggestFreeProductId(pen.gmeFiles);
+                  if (freeId !== null) setOptions({ productId: freeId });
+                }}
+              >
+                {i18n`Auto-pick free ID`}
+              </Button>
+            </Group>
+          </Alert>
+        )}
       </FormField>
 
       <FormField

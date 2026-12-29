@@ -2,6 +2,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  Divider,
   Group,
   NumberInput,
   Text,
@@ -18,6 +19,7 @@ import {
   findProductIdCollision,
   suggestFreeProductId,
 } from "../util/tiptoiPen";
+import { ProjectsPanel } from "./ProjectsPanel";
 
 export function OptionsPanel() {
   const i18n = useI18n();
@@ -145,6 +147,9 @@ export function OptionsPanel() {
       <FormField label={i18n`Debug Mode`} tooltip={i18n`Enable debug mode.`}>
         <Checkbox mt={0.75} {...form.getInputProps("debug")} />
       </FormField>
+
+      <Divider my="xl" label={i18n`Projects`} labelPosition="left" />
+      <ProjectsPanel />
     </>
   );
 }

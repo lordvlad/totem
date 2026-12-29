@@ -1,29 +1,38 @@
 import "@mantine/dropzone/styles.css";
 
 import {
+  ActionIcon,
   Button,
   Card,
   Checkbox,
   Code,
+  Group,
+  Image,
+  ImageProps,
   Table,
   Text,
   Title,
-  Image,
-  ImageProps,
   Tooltip,
-  ActionIcon,
 } from "@mantine/core";
 import { Dropzone } from "@mantine/dropzone";
-import { useCallback, KeyboardEvent, useState } from "react";
+import { get } from "idb-keyval";
+import { useCallback, useEffect, KeyboardEvent, useState } from "react";
 import { Editable } from "../components/Editable/Editable";
-import { useI18n } from "../hooks/useI18n";
-import { Track } from "../util/mp3/track";
-import { useLibrary } from "../hooks/useLibrary";
-import { useSelection } from "../hooks/selection";
-import { pd } from "../util/preventDefault";
-import Trash from "../components/icons/Trash";
 import { CirclePower } from "../components/icons/CirclePower";
+import Trash from "../components/icons/Trash";
+import { useSelection } from "../hooks/selection";
+import { getProjectKey } from "../hooks/useCurrentProject";
+import { useI18n } from "../hooks/useI18n";
+import { useLibrary } from "../hooks/useLibrary";
 import { useOptions } from "../hooks/useOptions";
+import {
+  formatDuration,
+  getAudioDurationFromBytes,
+} from "../util/audioDuration";
+import { Track } from "../util/mp3/track";
+import { pd } from "../util/preventDefault";
+
+const durationCache = new Map<string, number>();
 
 type AlbumArtProps = ImageProps & {
   width?: number;
@@ -60,8 +69,42 @@ function AudioPanelInner({ isOver }: { isOver: boolean }) {
   const i18n = useI18n();
   const { remove, value: tracks, update } = useLibrary("tracks");
   const [options, setOptions] = useOptions();
+  const [durations, setDurations] = useState<Record<string, number>>(() =>
+    Object.fromEntries(durationCache),
+  );
 
   const { selected, toggle, reset, select } = useSelection();
+
+  useEffect(() => {
+    let cancelled = false;
+    const missing = tracks.filter(
+      (t) =>
+        t.uuid &&
+        t.duration == null &&
+        !durationCache.has(t.uuid) &&
+        durations[t.uuid] == null,
+    );
+    if (missing.length === 0) return;
+
+    void (async () => {
+      for (const track of missing) {
+        if (cancelled) return;
+        const data =
+          (await get<Uint8Array>(getProjectKey(`data:${track.uuid}`))) ??
+          (await get<Uint8Array>(`data:${track.uuid}`));
+        if (!data || cancelled) continue;
+        const seconds = await getAudioDurationFromBytes(data, track.fileName);
+        if (seconds != null && !cancelled) {
+          durationCache.set(track.uuid, seconds);
+          setDurations((prev) => ({ ...prev, [track.uuid]: seconds }));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tracks, durations]);
 
   const onEscape = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement;
@@ -129,7 +172,7 @@ function AudioPanelInner({ isOver }: { isOver: boolean }) {
       const isPowerOnSound = options.powerOnSoundIndex === idx;
 
       return (
-        <>
+        <Group gap="xs" justify="flex-end" wrap="nowrap">
           <Tooltip
             label={
               isPowerOnSound
@@ -143,7 +186,6 @@ function AudioPanelInner({ isOver }: { isOver: boolean }) {
               onClick={pd(() =>
                 setOptions({ powerOnSoundIndex: isPowerOnSound ? null : idx }),
               )}
-              mr="xs"
             >
               <CirclePower height="16pt" width="16pt" />
             </ActionIcon>
@@ -170,7 +212,7 @@ function AudioPanelInner({ isOver }: { isOver: boolean }) {
           >
             {i18n`Remove`}
           </Button>
-        </>
+        </Group>
       );
     },
     [options.powerOnSoundIndex, i18n, setOptions],
@@ -217,41 +259,61 @@ function AudioPanelInner({ isOver }: { isOver: boolean }) {
 
   return (
     <Table highlightOnHover>
-      <thead>
-        <tr>
-          <th>{label}</th>
-          <th>#</th>
-          <th>{i18n`Cover`}</th>
-          <th>{i18n`Album`}</th>
-          <th>{i18n`Artist`}</th>
-          <th>{i18n`Title`}</th>
-          <th>{i18n`Actions`}</th>
-        </tr>
-      </thead>
-      <tbody>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th ta="left">{label}</Table.Th>
+          <Table.Th ta="right">#</Table.Th>
+          <Table.Th ta="left">{i18n`Cover`}</Table.Th>
+          <Table.Th ta="left">{i18n`Album`}</Table.Th>
+          <Table.Th ta="left">{i18n`Artist`}</Table.Th>
+          <Table.Th ta="left">{i18n`Title`}</Table.Th>
+          <Table.Th ta="left">{i18n`Filename`}</Table.Th>
+          <Table.Th ta="left">{i18n`Duration`}</Table.Th>
+          <Table.Th ta="right">{i18n`Actions`}</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
         {tracks.map((track, idx) => (
-          <tr key={`${track.artist}-${track.album}-${track.title}`}>
-            <td>{renderCheckbox(idx)}</td>
-            <td>
-              {idx}
-              {options.powerOnSoundIndex === idx && (
-                <Tooltip label={i18n`Power-on sound`}>
-                  <span style={{ marginLeft: "4px" }}>
-                    <CirclePower height="12pt" width="12pt" color="green" />
-                  </span>
-                </Tooltip>
-              )}
-            </td>
-            <td>
+          <Table.Tr
+            key={track.uuid || `${track.artist}-${track.album}-${track.title}`}
+          >
+            <Table.Td ta="left">{renderCheckbox(idx)}</Table.Td>
+            <Table.Td ta="right">
+              <Group gap={4} justify="flex-end" wrap="nowrap">
+                {options.powerOnSoundIndex === idx && (
+                  <Tooltip label={i18n`Power-on sound`}>
+                    <span style={{ display: "inline-flex" }}>
+                      <CirclePower height="12pt" width="12pt" color="green" />
+                    </span>
+                  </Tooltip>
+                )}
+                <span>{idx}</span>
+              </Group>
+            </Table.Td>
+            <Table.Td ta="left">
               <AlbumArt height={64} track={track} />
-            </td>
-            <td>{renderAlbum(track)}</td>
-            <td>{renderArtist(track)}</td>
-            <td>{renderTitle(track)}</td>
-            <td>{renderAction(track, idx)}</td>
-          </tr>
+            </Table.Td>
+            <Table.Td ta="left">{renderAlbum(track)}</Table.Td>
+            <Table.Td ta="left">{renderArtist(track)}</Table.Td>
+            <Table.Td ta="left">{renderTitle(track)}</Table.Td>
+            <Table.Td ta="left">
+              <Text size="sm" c="dimmed">
+                {track.fileName || "—"}
+              </Text>
+            </Table.Td>
+            <Table.Td ta="left">
+              <Text
+                size="sm"
+                c="dimmed"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {formatDuration(track.duration ?? durations[track.uuid])}
+              </Text>
+            </Table.Td>
+            <Table.Td ta="right">{renderAction(track, idx)}</Table.Td>
+          </Table.Tr>
         ))}
-      </tbody>
+      </Table.Tbody>
     </Table>
   );
 }

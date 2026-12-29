@@ -8,6 +8,7 @@ export class Track implements Pick<ID3, "fileName" | "frames"> {
   readonly fileName = "";
   readonly frames: ID3["frames"] = {};
   readonly size = 0;
+  readonly duration?: number;
   readonly data: Uint8Array | null = null;
 
   frame<T = unknown>(id: FrameId, data?: T) {

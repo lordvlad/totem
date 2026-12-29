@@ -163,13 +163,6 @@ test.describe("Mobile Print Preview", () => {
     await page.waitForTimeout(500);
     await expect(fab).not.toBeVisible();
 
-    // Check FAB is not visible on Projects tab
-    const projectsTab = page.getByRole("tab", { name: /projects/i });
-    await expect(projectsTab).toBeVisible();
-    await projectsTab.click();
-    await page.waitForTimeout(500);
-    await expect(fab).not.toBeVisible();
-
     // Check FAB is not visible on Settings tab
     const settingsTab = page.getByRole("tab", { name: /settings/i });
     await expect(settingsTab).toBeVisible();

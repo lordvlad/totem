@@ -178,10 +178,26 @@ test.describe("Audio Recording and Playback", () => {
       page.getByText(/your music files will show up here/i),
     ).not.toBeVisible();
 
-    // Verify track metadata is displayed in the table
+    // Verify track metadata, filename, duration, and header/cell alignments
     await expect(page.getByText("Hello Track").first()).toBeVisible();
     await expect(page.getByText("Test Artist").first()).toBeVisible();
     await expect(page.getByText("Test Album").first()).toBeVisible();
+    await expect(page.getByText("hello.mp3").first()).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Filename" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Duration" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "#" })).toHaveCSS(
+      "text-align",
+      "right",
+    );
+    await expect(
+      page.getByRole("columnheader", { name: "Actions" }),
+    ).toHaveCSS("text-align", "right");
+    await expect(
+      page.getByRole("columnheader", { name: "Title" }),
+    ).toHaveCSS("text-align", "left");
+    await expect(
+      page.locator("tr").filter({ hasText: "Hello Track" }).getByText(/^\d+:\d{2}$/),
+    ).toBeVisible();
 
     // Verify the track table structure is present
     // Should have checkboxes, track numbers, and action buttons

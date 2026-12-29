@@ -1,5 +1,6 @@
 import { Grid, type GridProps, Text, Tooltip } from "@mantine/core";
-import type { PropsWithChildren, ReactNode } from "react";
+import { useClickOutside } from "@mantine/hooks";
+import { type PropsWithChildren, type ReactNode, useState } from "react";
 import HelpCircle from "../components/icons/HelpCircle";
 import { iconStyle } from "../util/constants";
 
@@ -14,22 +15,52 @@ export function FormField({
   tooltip,
   ...props
 }: FormFieldProps & GridProps) {
+  const [clicked, setClicked] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const triggerRef = useClickOutside(() => {
+    setClicked(false);
+    setHovered(false);
+  });
+
   return (
     <Grid {...props} align="center" mih="3.5rem">
       <Grid.Col span={3}>
         <Text>
           {label}
           {tooltip && (
-            <Tooltip position="right" label={tooltip}>
-              <span
+            <Tooltip
+              position="right"
+              label={tooltip}
+              opened={clicked || hovered}
+              multiline
+              maw={260}
+            >
+              <button
+                ref={triggerRef}
+                type="button"
+                aria-label={`${label} help`}
+                onClick={() =>
+                  setClicked((o) => {
+                    const next = !o;
+                    if (!next) setHovered(false);
+                    return next;
+                  })
+                }
+                onMouseEnter={() => setHovered(true)}
+                onMouseLeave={() => setHovered(false)}
                 style={{
-                  paddingLeft: ".5em",
+                  background: "none",
+                  border: "none",
+                  color: "inherit",
+                  cursor: "pointer",
+                  padding: "0 0 0 .5em",
                   position: "relative",
                   top: ".1em",
+                  verticalAlign: "baseline",
                 }}
               >
                 <HelpCircle {...iconStyle} />
-              </span>
+              </button>
             </Tooltip>
           )}
         </Text>

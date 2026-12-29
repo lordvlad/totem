@@ -356,4 +356,25 @@ test.describe("Totem Application", () => {
     );
     expect(colorScheme).toBe("auto");
   });
+
+  test("should show field tooltip on click on mobile viewport", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: /settings/i }).click();
+
+    const helpButton = page.getByRole("button", { name: /product id help/i });
+    await expect(helpButton).toBeVisible();
+    await helpButton.click();
+
+    const tooltip = page.getByText(
+      /ID of the product\. Used to generate the OID codes\./i,
+    );
+    await expect(tooltip).toBeVisible();
+
+    // Clicking again closes the tooltip even when pointer remains over trigger
+    await helpButton.click();
+    await expect(tooltip).not.toBeVisible();
+  });
 });

@@ -1,6 +1,6 @@
 /// <reference types="@types/wicg-file-system-access" />
 
-import { Button, Flex, Kbd } from "@mantine/core";
+import { Button, Flex } from "@mantine/core";
 import { useDisclosure, useHotkeys } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Music2 from "../components/icons/Music2";
@@ -8,7 +8,7 @@ import Trash from "../components/icons/Trash";
 import Mic from "../components/icons/Mic";
 import { useLibrary } from "../hooks/useLibrary";
 import { useSelection } from "../hooks/selection";
-import { iconStyle, kbdStyle } from "../util/constants";
+import { iconStyle } from "../util/constants";
 import { useI18n } from "../hooks/useI18n";
 import { RecordingModal } from "./RecordingModal";
 import { showOpenFilePicker } from "../util/fileSystemFallback";
@@ -104,28 +104,22 @@ export function AudioToolbar() {
           loading={isLoading}
           onClick={onChooseFilesClick}
           leftSection={<Music2 {...iconStyle} />}
-          pr={8}
         >
           {tracks.length > 0 ? i18n`Add more` : i18n`Choose Files`}
-          <Kbd ml={8}>{i18n`ctrl + O`}</Kbd>
         </Button>
         <Button
-          pr={8}
           disabled={isLoading}
           onClick={openRecordingModal}
           leftSection={<Mic {...iconStyle} />}
         >
           {i18n`Record`}
-          <Kbd ml={8}>{i18n`ctrl + shift + R`}</Kbd>
         </Button>
         <Button
-          pr={8}
           disabled={isLoading || tracks.length === 0}
           onClick={() => (selected.size ? onDeleteSelection() : clear())}
           leftSection={<Trash {...iconStyle} />}
         >
           {selected.size ? i18n`Remove` : i18n`Clear`}
-          <Kbd {...kbdStyle}>{selected.size ? i18n`del` : "ctrl + del"}</Kbd>
         </Button>
       </Flex>
 

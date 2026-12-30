@@ -54,6 +54,9 @@ test.describe("Audio Recording and Playback", () => {
     // Clear/Remove button should be present for track deletion
     const clearButton = page.getByRole("button", { name: /clear|remove/i });
     await expect(clearButton).toBeVisible();
+
+    // Keyboard shortcut <kbd> hints should not be shown on buttons
+    await expect(page.locator("button kbd")).toHaveCount(0);
   });
 
   test("should upload audio files via drag and drop", async ({ page }) => {
@@ -859,6 +862,71 @@ test.describe("Audio Recording and Playback", () => {
     ).toBeVisible();
   });
 
+  test("should render mobile-friendly track cards without horizontal overflow on small viewports", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const fs = await import("fs");
+    const path = await import("path");
+    const audioBuffer = fs.readFileSync(
+      path.join(process.cwd(), "e2e", "fixtures", "hello.mp3"),
+    );
+    const audioBase64 = audioBuffer.toString("base64");
+
+    await page.evaluate(async (base64) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open("keyval-store");
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains("keyval")) {
+            req.result.createObjectStore("keyval");
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const put = (key: string, value: unknown) =>
+        new Promise<void>((resolve, reject) => {
+          const tx = db.transaction("keyval", "readwrite");
+          const r = tx.objectStore("keyval").put(value, key);
+          r.onsuccess = () => resolve();
+          r.onerror = () => reject(r.error);
+        });
+      const uuid = "mobile-track-1";
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      await put(`track:${uuid}`, {
+        uuid,
+        fileName: "very-long-mobile-audio-filename-example.mp3",
+        frames: {
+          TIT2: { data: "Mobile Track", id: "TIT2", size: 12, flags: null, frameDataSize: 12, description: "Title" },
+          TOA: { data: "Mobile Artist", id: "TOA", size: 13, flags: null, frameDataSize: 13, description: "Artist" },
+          TALB: { data: "Mobile Album", id: "TALB", size: 12, flags: null, frameDataSize: 12, description: "Album" },
+        },
+        size: bytes.byteLength,
+      });
+      await put(`data:${uuid}`, bytes);
+    }, audioBase64);
+
+    await page.reload();
+
+    const mobileList = page.getByTestId("audio-mobile-list");
+    await expect(mobileList).toBeVisible();
+    await expect(mobileList.getByText("Mobile Track")).toBeVisible();
+    await expect(mobileList.getByText("Mobile Artist")).toBeVisible();
+    await expect(mobileList.getByText("Mobile Album")).toBeVisible();
+    await expect(
+      mobileList.getByText("very-long-mobile-audio-filename-example.mp3"),
+    ).toBeVisible();
+    await expect(mobileList.getByText(/^\d+:\d{2}$/)).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(false);
+  });
   // Note: Recording functionality cannot be fully tested in E2E tests because:
   // - Real microphone access is not available in headless CI environments
   // - Mocking getUserMedia/MediaRecorder defeats the purpose of E2E testing

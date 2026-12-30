@@ -6,15 +6,19 @@ import {
   Card,
   Checkbox,
   Code,
+  em,
   Group,
   Image,
   ImageProps,
+  Paper,
+  Stack,
   Table,
   Text,
   Title,
   Tooltip,
 } from "@mantine/core";
 import { Dropzone } from "@mantine/dropzone";
+import { useMediaQuery } from "@mantine/hooks";
 import { get } from "idb-keyval";
 import { useCallback, useEffect, KeyboardEvent, useState } from "react";
 import { Editable } from "../components/Editable/Editable";
@@ -67,6 +71,7 @@ export function AudioPanel() {
 
 function AudioPanelInner({ isOver }: { isOver: boolean }) {
   const i18n = useI18n();
+  const isMobile = useMediaQuery(`(max-width: ${em(750)})`);
   const { remove, value: tracks, update } = useLibrary("tracks");
   const [options, setOptions] = useOptions();
   const [durations, setDurations] = useState<Record<string, number>>(() =>
@@ -257,63 +262,156 @@ function AudioPanelInner({ isOver }: { isOver: boolean }) {
     />
   );
 
-  return (
-    <Table highlightOnHover>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th ta="left">{label}</Table.Th>
-          <Table.Th ta="right">#</Table.Th>
-          <Table.Th ta="left">{i18n`Cover`}</Table.Th>
-          <Table.Th ta="left">{i18n`Album`}</Table.Th>
-          <Table.Th ta="left">{i18n`Artist`}</Table.Th>
-          <Table.Th ta="left">{i18n`Title`}</Table.Th>
-          <Table.Th ta="left">{i18n`Filename`}</Table.Th>
-          <Table.Th ta="left">{i18n`Duration`}</Table.Th>
-          <Table.Th ta="right">{i18n`Actions`}</Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
+  if (isMobile) {
+    return (
+      <Stack gap="xs" data-testid="audio-mobile-list">
+        <Group justify="space-between" px="xs">
+          {label}
+          <Text size="xs" c="dimmed">
+            {tracks.length}
+          </Text>
+        </Group>
         {tracks.map((track, idx) => (
-          <Table.Tr
+          <Paper
             key={track.uuid || `${track.artist}-${track.album}-${track.title}`}
+            withBorder
+            p="xs"
+            radius="sm"
           >
-            <Table.Td ta="left">{renderCheckbox(idx)}</Table.Td>
-            <Table.Td ta="right">
-              <Group gap={4} justify="flex-end" wrap="nowrap">
-                {options.powerOnSoundIndex === idx && (
-                  <Tooltip label={i18n`Power-on sound`}>
-                    <span style={{ display: "inline-flex" }}>
-                      <CirclePower height="12pt" width="12pt" color="green" />
-                    </span>
-                  </Tooltip>
-                )}
-                <span>{idx}</span>
+            <Stack gap="xs">
+              <Group justify="space-between" wrap="nowrap" gap="xs">
+                <Group gap="xs" wrap="nowrap">
+                  {renderCheckbox(idx)}
+                  <Text size="xs" c="dimmed" fw={600}>
+                    #{idx}
+                  </Text>
+                  {options.powerOnSoundIndex === idx && (
+                    <Tooltip label={i18n`Power-on sound`}>
+                      <span style={{ display: "inline-flex" }}>
+                        <CirclePower height="12pt" width="12pt" color="green" />
+                      </span>
+                    </Tooltip>
+                  )}
+                  <AlbumArt height={36} width={36} track={track} />
+                </Group>
+                {renderAction(track, idx)}
               </Group>
-            </Table.Td>
-            <Table.Td ta="left">
-              <AlbumArt height={64} track={track} />
-            </Table.Td>
-            <Table.Td ta="left">{renderAlbum(track)}</Table.Td>
-            <Table.Td ta="left">{renderArtist(track)}</Table.Td>
-            <Table.Td ta="left">{renderTitle(track)}</Table.Td>
-            <Table.Td ta="left">
-              <Text size="sm" c="dimmed">
-                {track.fileName || "—"}
-              </Text>
-            </Table.Td>
-            <Table.Td ta="left">
-              <Text
-                size="sm"
-                c="dimmed"
-                style={{ fontVariantNumeric: "tabular-nums" }}
-              >
-                {formatDuration(track.duration ?? durations[track.uuid])}
-              </Text>
-            </Table.Td>
-            <Table.Td ta="right">{renderAction(track, idx)}</Table.Td>
-          </Table.Tr>
+
+              <Stack gap={4}>
+                <Group gap="xs" wrap="nowrap" align="baseline">
+                  <Text size="xs" c="dimmed" w={64} style={{ flexShrink: 0 }}>
+                    {i18n`Title`}
+                  </Text>
+                  <Text size="sm" fw={500} style={{ minWidth: 0, flex: 1 }}>
+                    {renderTitle(track)}
+                  </Text>
+                </Group>
+                <Group gap="xs" wrap="nowrap" align="baseline">
+                  <Text size="xs" c="dimmed" w={64} style={{ flexShrink: 0 }}>
+                    {i18n`Artist`}
+                  </Text>
+                  <Text size="sm" style={{ minWidth: 0, flex: 1 }}>
+                    {renderArtist(track)}
+                  </Text>
+                </Group>
+                <Group gap="xs" wrap="nowrap" align="baseline">
+                  <Text size="xs" c="dimmed" w={64} style={{ flexShrink: 0 }}>
+                    {i18n`Album`}
+                  </Text>
+                  <Text size="sm" style={{ minWidth: 0, flex: 1 }}>
+                    {renderAlbum(track)}
+                  </Text>
+                </Group>
+              </Stack>
+
+              <Group justify="space-between" gap="xs" wrap="nowrap">
+                <Text
+                  size="xs"
+                  c="dimmed"
+                  lineClamp={1}
+                  style={{ minWidth: 0, flex: 1 }}
+                >
+                  {track.fileName || "—"}
+                </Text>
+                <Text
+                  size="xs"
+                  c="dimmed"
+                  style={{
+                    fontVariantNumeric: "tabular-nums",
+                    flexShrink: 0,
+                  }}
+                >
+                  {formatDuration(track.duration ?? durations[track.uuid])}
+                </Text>
+              </Group>
+            </Stack>
+          </Paper>
         ))}
-      </Table.Tbody>
-    </Table>
+      </Stack>
+    );
+  }
+
+  return (
+    <Table.ScrollContainer minWidth={720}>
+      <Table highlightOnHover>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th ta="left">{label}</Table.Th>
+            <Table.Th ta="right">#</Table.Th>
+            <Table.Th ta="left">{i18n`Cover`}</Table.Th>
+            <Table.Th ta="left">{i18n`Album`}</Table.Th>
+            <Table.Th ta="left">{i18n`Artist`}</Table.Th>
+            <Table.Th ta="left">{i18n`Title`}</Table.Th>
+            <Table.Th ta="left">{i18n`Filename`}</Table.Th>
+            <Table.Th ta="left">{i18n`Duration`}</Table.Th>
+            <Table.Th ta="right">{i18n`Actions`}</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {tracks.map((track, idx) => (
+            <Table.Tr
+              key={
+                track.uuid || `${track.artist}-${track.album}-${track.title}`
+              }
+            >
+              <Table.Td ta="left">{renderCheckbox(idx)}</Table.Td>
+              <Table.Td ta="right">
+                <Group gap={4} justify="flex-end" wrap="nowrap">
+                  {options.powerOnSoundIndex === idx && (
+                    <Tooltip label={i18n`Power-on sound`}>
+                      <span style={{ display: "inline-flex" }}>
+                        <CirclePower height="12pt" width="12pt" color="green" />
+                      </span>
+                    </Tooltip>
+                  )}
+                  <span>{idx}</span>
+                </Group>
+              </Table.Td>
+              <Table.Td ta="left">
+                <AlbumArt height={64} track={track} />
+              </Table.Td>
+              <Table.Td ta="left">{renderAlbum(track)}</Table.Td>
+              <Table.Td ta="left">{renderArtist(track)}</Table.Td>
+              <Table.Td ta="left">{renderTitle(track)}</Table.Td>
+              <Table.Td ta="left">
+                <Text size="sm" c="dimmed">
+                  {track.fileName || "—"}
+                </Text>
+              </Table.Td>
+              <Table.Td ta="left">
+                <Text
+                  size="sm"
+                  c="dimmed"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {formatDuration(track.duration ?? durations[track.uuid])}
+                </Text>
+              </Table.Td>
+              <Table.Td ta="right">{renderAction(track, idx)}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   );
 }
